@@ -26,7 +26,8 @@ canvas.ic{display:block;flex:none}
 .row{display:flex;gap:8px;align-items:stretch}
 .row>*{flex:1;min-width:0}
 .look{padding:4px;display:flex;flex-direction:column;align-items:center;font-size:14px}
-.look.sel{border-color:#ffc24a;background:#3a2c10}
+#themes button{padding:7px;font-size:16px}
+#themes button.sel,.look.sel{border-color:#ffc24a;background:#3a2c10}
 .look canvas{width:72px;height:72px}
 h2{font-size:28px;color:#ffc24a;text-align:center}
 .say{display:flex;gap:10px;background:#111b24;border:2px solid #2b3d4d;border-radius:12px;padding:10px}
@@ -68,6 +69,7 @@ h2{font-size:28px;color:#ffc24a;text-align:center}
 <div class="layer on" id="title">
   <div><h1 class="h">HOLD<br>THE LINE</h1><p>Ashford Bridge. Last way out. Hold until sunrise.</p></div>
   <div style="display:flex;flex-direction:column;gap:8px">
+    <div class="row" id="themes"><button id="tXmas">❄ Christmas Nightmare</button><button id="tNight">Classic night</button></div>
     <p>Pick your squad leader</p>
     <div class="row" id="looks"></div>
     <button class="go" id="bNew">NEW NIGHT</button>
@@ -122,6 +124,7 @@ h2{font-size:28px;color:#ffc24a;text-align:center}
 </div>
 </div></div>
 <script src="art.js"></script>
+<script src="xmas.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

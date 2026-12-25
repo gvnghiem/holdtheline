@@ -5,6 +5,7 @@
 var TAU = Math.PI * 2;
 var INK = '#10121a';
 var Art = {};
+var XM = false; // Christmas Nightmare theme
 
 /* ------------------------------------------------------------------ helpers */
 function canvas(w, h) {
@@ -278,6 +279,7 @@ function zEyes(g, r, color) {
 function headPart(x, y, rot, r, o, extra, extraEmit) {
   return {
     id: 'head', x: x, y: y,
+    rot: rot,
     d: function (g) { g.save(); g.translate(x, y); g.rotate(rot); zHead(g, r, o); if (extra) extra(g); g.restore(); },
     e: function (g) { g.save(); g.translate(x, y); g.rotate(rot); zEyes(g, r, o.eye); if (extraEmit) extraEmit(g); g.restore(); }
   };
@@ -600,7 +602,7 @@ function girder(g, x1, y1, x2, y2) {
 }
 
 BUILD.foreman = function (v, P) {
-  var skin = '#94a57e', pant = '#4b4f5e', hi = '#e87a22', stripe = '#e8f27a';
+  var skin = XM ? '#86706e' : '#94a57e', pant = XM ? '#3a2a26' : '#4b4f5e', hi = XM ? '#4c302a' : '#e87a22', stripe = XM ? '#a89a86' : '#e8f27a';
   var cy = P.crouch, sw = P.sway * 1.3, hipY = -33 + P.bob + cy, w = P.wind, h = P.hit;
   var legO = { w: 9.5, knee: 4, pant: pant, shoe: '#6a4a2c', skin: skin, foot: 11, torn: true };
   var parts = [];
@@ -616,10 +618,10 @@ BUILD.foreman = function (v, P) {
     ex2 = hx + Math.cos(ang) * 70; ey2 = hy + Math.sin(ang) * (70 - h * 30);
   }
   var bx = hx - (ex2 - hx) * 0.2, byy = hy - (ey2 - hy) * 0.2;
-  var girderPart = part('girder', (hx + ex2) / 2, (hy + ey2) / 2, function (g) { girder(g, bx, byy, ex2, ey2); });
+  var girderPart = part('girder', (hx + ex2) / 2, (hy + ey2) / 2, function (g) { (XM ? bigCane : girder)(g, bx, byy, ex2, ey2); });
   if (!(P.atk && h > 0.3)) parts.push(girderPart);
   parts.push(part('torso', sw, -54, function (g) {
-    blob(g, [-31 + sw, sy + 3, -18 + sw, sy - 13, sw, sy - 10, 18 + sw, sy - 13, 31 + sw, sy + 3, 21 + sw, -48 + P.bob + cy, 18 + sw, hipY + 3, -18 + sw, hipY + 3, -21 + sw, -48 + P.bob + cy], '#59636e', 1.7);
+    blob(g, [-31 + sw, sy + 3, -18 + sw, sy - 13, sw, sy - 10, 18 + sw, sy - 13, 31 + sw, sy + 3, 21 + sw, -48 + P.bob + cy, 18 + sw, hipY + 3, -18 + sw, hipY + 3, -21 + sw, -48 + P.bob + cy], XM ? '#4a3634' : '#59636e', 1.7);
     // hi-vis rags
     var side; for (side = -1; side <= 1; side += 2) {
       blob(g, [side * 27 + sw, sy - 3, side * 13 + sw, sy - 11, side * 5 + sw, sy + 2, side * 8 + sw, sy + 20, side * 4 + sw, hipY, side * 12 + sw, hipY - 3, side * 16 + sw, hipY + 6, side * 19 + sw, hipY - 3, side * 22 + sw, sy + 18], hi, 1.4);
@@ -631,15 +633,21 @@ BUILD.foreman = function (v, P) {
     rrect(g, -18 + sw, hipY - 1, 10, 13, 2, '#6b4a2c', 1.2); line(g, [-15 + sw, hipY - 7, -15 + sw, hipY + 2], '#c0c6cc', 2.4); line(g, [-11 + sw, hipY - 5, -11 + sw, hipY + 2], '#c0392b', 2.4);
     // rebar speared through the shoulder
     line(g, [-20 + sw, sy, -37 + sw, sy - 22], '#10121a', 4.6); line(g, [-20 + sw, sy, -37 + sw, sy - 22], '#b56a44', 2.6);
+    if (XM) { // shaggy mantle, chain and sleigh bell
+      blob(g, [-30 + sw, sy - 4, -16 + sw, sy - 16, sw, sy - 9, 16 + sw, sy - 16, 30 + sw, sy - 4, 24 + sw, sy + 9, 18 + sw, sy + 2, 11 + sw, sy + 11, 5 + sw, sy + 3, sw, sy + 10, -6 + sw, sy + 3, -12 + sw, sy + 11, -18 + sw, sy + 2, -25 + sw, sy + 9], '#2c1e1c', 1.6);
+      var c; for (c = 0; c < 8; c++) ell(g, sw - 21 + c * 6, sy + 13 + Math.sin(c / 7 * Math.PI) * 14, 3.8, 2.6, c % 2 ? '#8d97a2' : '#c2cbd4', 1.1, c % 2 ? 0.9 : -0.3);
+      ell(g, sw + 1, sy + 33, 5.5, 5.5, GOLDX, 1.3); line(g, [sw - 3, sy + 34, sw + 5, sy + 34], '#7a5208', 1.5);
+    }
   }));
   parts.push(headPart(sw * 0.5, sy - 14 + h * 6, P.tilt, 13, { skin: skin, mouth: 0.34 + h * 0.3, eye: '#ff4a2a', ears: true }, function (g) {
+    if (XM) { krampusHead(g); return; }
     blob(g, [-10, 7, -4, 14, 0, 11, 5, 15, 10, 7, 4, 10, -5, 10], '#55503f', 1);
     // hard hat
     blob(g, [-16, -6, -13, -18, 0, -23, 13, -18, 16, -6, 0, -10], '#f2b720', 1.6);
     poly(g, [-19, -6, 0, -11, 19, -6, 17, -3, 0, -7, -17, -3], '#d99a14', 1.3);
     rrect(g, -3, -23, 6, 13, 2.5, '#ffd04a', 1);
     line(g, [7, -18, 4, -14, 9, -12, 7, -8], INK, 1.2);
-  }, function (g) { glow(g, 0, -22, 9, '#fff6c0', 0.8); ell(g, 0, -18, 3, 2.6, '#fffbe0', 0.8); }));
+  }, XM ? null : function (g) { glow(g, 0, -22, 9, '#fff6c0', 0.8); ell(g, 0, -18, 3, 2.6, '#fffbe0', 0.8); }));
   if (P.atk && h > 0.3) parts.push(girderPart);
   // right arm grips the girder
   var rex = P.atk ? lerp(45, 30, h) : 46 + sw, rey = P.atk ? lerp(lerp(-55, -78, w), -46, h) : -49 + P.bob;
@@ -672,12 +680,13 @@ function barrier(g, x, y, a, L) {
 }
 
 BUILD.tollkeeper = function (v, P) {
-  var skin = '#8ba193', coat = '#2e3a55', coat2 = '#3d4b6c', brass = '#d8a93e';
+  var skin = '#8ba193', coat = XM ? '#9c222e' : '#2e3a55', coat2 = XM ? '#bb3138' : '#3d4b6c', brass = '#d8a93e';
   var cy = P.crouch, sw = P.sway * 1.2, hipY = -36 + P.bob + cy, w = P.wind, h = P.hit;
-  var legO = { w: 8, knee: 3, pant: '#232838', shoe: '#16161c', skin: skin, foot: 10 };
+  var legO = { w: 8, knee: 3, pant: XM ? '#5c121c' : '#232838', shoe: '#16161c', skin: skin, foot: 10 };
   var parts = [], sy = -75 + P.bob + cy;
   parts.push(part('tail', sw, -38, function (g) { // coat back panel
-    blob(g, [-24 + sw, sy + 8, 24 + sw, sy + 8, 34 + sw, -20, 38 + sw - P.s * 3, -5, 25 + sw, -13, 18 + sw, -3, 9 + sw, -14, sw, -6, -10 + sw, -15, -18 + sw, -2, -26 + sw, -13, -37 + sw - P.s * 3, -6, -32 + sw, -24], '#1b2236', 1.7);
+    blob(g, [-24 + sw, sy + 8, 24 + sw, sy + 8, 34 + sw, -20, 38 + sw - P.s * 3, -5, 25 + sw, -13, 18 + sw, -3, 9 + sw, -14, sw, -6, -10 + sw, -15, -18 + sw, -2, -26 + sw, -13, -37 + sw - P.s * 3, -6, -32 + sw, -24], XM ? '#6a131e' : '#1b2236', 1.7);
+    if (XM) { var f; for (f = 0; f < 9; f++) ell(g, -33 + f * 8.2 + sw, -9 - (f % 2) * 4, 5.5, 3.8, f % 3 ? '#e8e4d8' : '#b9b49c', 1.1); }
   }));
   parts.push(part('legL', -14, -18, function (g) { leg(g, -1, -9 + sw * 0.5, hipY, -15, P.liftL, P.fwdL, legO); }));
   parts.push(part('legR', 14, -18, function (g) { leg(g, 1, 9 + sw * 0.5, hipY, 15, P.liftR, P.fwdR, legO); }));
@@ -692,6 +701,10 @@ BUILD.tollkeeper = function (v, P) {
     rrect(g, -20 + sw, hipY - 7, 40, 7, 2, '#17141a', 1.3); rrect(g, -6 + sw, hipY - 9, 12, 11, 2, brass, 1.2);
     // coin satchel chain
     line(g, [-18 + sw, sy + 2, -4 + sw, hipY - 12, 17 + sw, hipY - 3], '#10121a', 3.6); line(g, [-18 + sw, sy + 2, -4 + sw, hipY - 12, 17 + sw, hipY - 3], '#b8923a', 1.8);
+    if (XM) { // matted fur trim and belt
+      var f; for (f = -1; f <= 1; f += 2) { seg(g, f * 17 + sw, sy - 9, f * 8 + sw, sy + 24, 3.6, 2.6, '#e8e4d8', 1.2, false); }
+      for (f = 0; f < 8; f++) ell(g, -20 + f * 5.8 + sw, hipY + 4, 4.4, 3.4, f % 3 ? '#e8e4d8' : '#b9b49c', 1.1);
+    }
   }, function (g) {
     var k = 0.8 + 0.2 * P.s + h * 0.4;
     glow(g, sw, sy + 13, 17 * k, '#ff5a1e', 0.75);
@@ -712,6 +725,14 @@ BUILD.tollkeeper = function (v, P) {
   }));
   // head with peaked booth cap
   parts.push(headPart(sw * 0.5, sy - 17 + h * 7, P.tilt * 0.8, 13.5, { skin: skin, mouth: 0.4 + h * 0.3, eye: '#ff3b2a', ears: false }, function (g) {
+    if (XM) { // rotten Santa: long matted beard, horned stocking hat
+      blob(g, [-13, 3, -16, 16, -10, 14, -11, 28, -4, 22, 0, 36, 5, 23, 12, 30, 10, 16, 17, 17, 13, 3, 6, 9, -6, 9], '#dcded2', 1.4);
+      line(g, [-7, 13, -6, 23], '#a9b09a', 1.4); line(g, [4, 14, 3, 28], '#a9b09a', 1.4); ell(g, 7, 20, 2.2, 3, '#7a8a3a', 0);
+      blob(g, [-9, 5, 0, 2, 9, 5, 5, 8, 0, 6, -5, 8], '#f0f0e8', 1.1);
+      santaHat(g, 15, -10, 1, true);
+      poly(g, [-13, -20, -27, -34, -19, -34, -8, -26], '#8b929e', 1.3); poly(g, [8, -27, 19, -39, 17, -24], '#8b929e', 1.3);
+      return;
+    }
     blob(g, [-12, 6, -8, 10, -6, 19, -2, 12, 1, 22, 4, 12, 9, 18, 9, 9, 13, 5, 6, 13, -6, 13], '#c9cfc6', 1.1);
     blob(g, [-20, -15, -12, -24, 0, -26, 14, -23, 20, -14, 0, -17], coat, 1.6);
     rrect(g, -15, -16, 30, 8, 2, '#1d2438', 1.4);
@@ -1146,6 +1167,219 @@ function ironclad(v, P, armored) {
 BUILD.ironclad = function (v, P) { return ironclad(v, P, true); };
 BUILD.ironclad_bare = function (v, P) { return ironclad(v, P, false); };
 
+/* ================================================================== CHRISTMAS NIGHTMARE dressing */
+var RED = '#b8252e', RED_D = '#7e1620', SNOW = '#eef6ff', SNOW_D = '#b9cfe6', PINE = '#2f5c3a', GOLDX = '#f0bc3c';
+var BULBS = ['#ff4046', '#4dff8a', '#ffd23a', '#52b6ff'];
+var bulbSprites = [];
+function bulbSprite(i) {
+  var c = bulbSprites[i];
+  if (!c) {
+    c = bulbSprites[i] = canvas(24, 24);
+    var g = c.getContext('2d');
+    glow(g, 12, 12, 12, BULBS[i], 0.95); ell(g, 12, 12, 3.6, 3.6, BULBS[i], 0); ell(g, 11, 11, 1.4, 1.4, '#ffffff', 0);
+  }
+  return c;
+}
+/* live blinking bulbs; pts = [x, y, colour, ...] in local units */
+function drawLights(g, pts, x, y, u, size) {
+  if (!pts || !pts.length) return;
+  var step = Math.floor(((window.performance ? performance.now() : Date.now())) / 420);
+  var r = size || 5.5;
+  for (var i = 0; i < pts.length; i += 3) {
+    var ci = pts[i + 2];
+    if (((step + ci + (i / 3 | 0)) % 3) === 0) continue;
+    g.drawImage(bulbSprite(ci), x + (pts[i] - r) * u, y + (pts[i + 1] - r) * u, r * 2 * u, r * 2 * u);
+  }
+}
+/* a sagging wire with dim bulbs; pushes bulb positions into out */
+function stringLights(g, pts, out, per, wide) {
+  line(g, pts, '#10181a', 2);
+  var i, k, n = 0;
+  for (i = 0; i + 3 < pts.length; i += 2) for (k = 0; k < per; k++) {
+    var t = (k + 0.5) / per, x = lerp(pts[i], pts[i + 2], t), y = lerp(pts[i + 1], pts[i + 3], t) + Math.sin(t * Math.PI) * 2;
+    var ci = n++ % 4;
+    ell(g, x, y + 2, 2.1, 2.8, shade(BULBS[ci], -0.35), 0.9);
+    if (out) out.push(x * (wide || 1), y + 2, ci);
+  }
+}
+function snowLump(g, x, y, w, h) {
+  blob(g, [x - w, y + h * 0.35, x - w * 0.6, y - h * 0.7, x - w * 0.1, y - h * 0.45, x + w * 0.35, y - h, x + w * 0.85, y - h * 0.3, x + w, y + h * 0.35,
+    x + w * 0.55, y + h * 0.95, x + w * 0.25, y + h * 0.4, x - w * 0.45, y + h * 0.5], SNOW, 1.2);
+  line(g, [x - w * 0.55, y + h * 0.15, x + w * 0.5, y + h * 0.1], SNOW_D, Math.max(1, h * 0.28));
+}
+function santaHat(g, r, y, side, torn, col) {
+  col = col || RED; side = side || 1;
+  var tipX = side * r * 1.55, tipY = y + r * 0.15;
+  var pts = [-r * 0.98, y, -r * 0.7, y - r * 0.75, -r * 0.05, y - r * 1.15, r * 0.7 * side, y - r * 1.0, tipX, tipY - r * 0.1, side * r * 1.15, tipY + r * 0.1, side * r * 0.85, y - r * 0.45, r * 0.98, y];
+  if (side < 0) pts = [r * 0.98, y, r * 0.7, y - r * 0.75, r * 0.05, y - r * 1.15, -r * 0.7, y - r * 1.0, tipX, tipY - r * 0.1, -r * 1.15, tipY + r * 0.1, -r * 0.85, y - r * 0.45, -r * 0.98, y];
+  poly(g, pts, col, 1.4);
+  line(g, [-r * 0.5 * side, y - r * 0.7, side * r * 0.45, y - r * 0.82], shade(col, 0.3), r * 0.13);
+  if (torn) {
+    poly(g, [-r * 0.1, y - r * 0.55, r * 0.14, y - r * 0.85, r * 0.2, y - r * 0.5, r * 0.45, y - r * 0.55, r * 0.1, y - r * 0.28], '#2a0a0e', 0.7);
+    line(g, [-r * 0.55, y - r * 0.5, -r * 0.3, y - r * 0.28], '#2a0a0e', 1.2);
+  }
+  blob(g, [-r * 1.14, y - r * 0.12, -r * 0.6, y - r * 0.3, 0, y - r * 0.2, r * 0.6, y - r * 0.3, r * 1.14, y - r * 0.12, r * 1.08, y + r * 0.2, r * 0.4, y + r * 0.12, -r * 0.3, y + r * 0.24, -r * 1.08, y + r * 0.2], SNOW, 1.2);
+  ell(g, tipX, tipY, r * 0.29, r * 0.29, SNOW, 1.2); ell(g, tipX + r * 0.07, tipY + r * 0.08, r * 0.13, r * 0.12, SNOW_D, 0);
+}
+function elfHat(g, r, y) {
+  poly(g, [-r * 0.9, y, -r * 0.35, y - r * 0.9, r * 0.25, y - r * 1.45, r * 1.25, y - r * 1.1, r * 0.55, y - r * 0.9, r * 0.9, y], '#2f8a4a', 1.4);
+  line(g, [-r * 0.35, y - r * 0.55, r * 0.45, y - r * 0.65], '#57b96e', r * 0.14);
+  poly(g, [-r * 1.05, y - r * 0.18, r * 1.05, y - r * 0.18, r * 1.0, y + r * 0.2, r * 0.65, y + r * 0.02, r * 0.3, y + r * 0.3, 0, y + r * 0.04, -r * 0.35, y + r * 0.3, -r * 0.68, y + r * 0.02, -r * 1.0, y + r * 0.22], RED, 1.2);
+  ell(g, r * 1.32, y - r * 1.02, r * 0.24, r * 0.24, GOLDX, 1.1); line(g, [r * 1.22, y - r * 0.98, r * 1.42, y - r * 0.98], '#7a5208', 1.2);
+}
+function antlers(g, r, y, broken) {
+  var s;
+  for (s = -1; s <= 1; s += 2) {
+    var b = broken && s > 0;
+    var bx = s * r * 0.55, by = y + r * 0.15;
+    var main = b ? [bx, by, s * r * 0.95, y - r * 0.45] : [bx, by, s * r * 1.05, y - r * 0.55, s * r * 1.15, y - r * 1.15, s * r * 1.55, y - r * 1.5];
+    var t1 = [s * r * 0.95, y - r * 0.45, s * r * 1.55, y - r * 0.65], t2 = [s * r * 1.14, y - r * 1.05, s * r * 0.65, y - r * 1.45];
+    line(g, main, INK, r * 0.34); if (!b) { line(g, t1, INK, r * 0.3); line(g, t2, INK, r * 0.3); }
+    line(g, main, '#a8835a', r * 0.19); if (!b) { line(g, t1, '#a8835a', r * 0.15); line(g, t2, '#a8835a', r * 0.15); }
+    else poly(g, [s * r * 0.85, y - r * 0.5, s * r * 1.02, y - r * 0.68, s * r * 1.02, y - r * 0.4], '#e8d8b8', 0.8);
+  }
+}
+function candyCane(g, x, y, len, a, w) {
+  g.save(); g.translate(x, y); g.rotate(a);
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -len); g.arc(w * 1.5, -len, w * 1.5, Math.PI, TAU); g.lineTo(w * 3, -len + w * 1.2);
+  g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = w + 2.4; g.stroke();
+  g.strokeStyle = '#f4efe6'; g.lineWidth = w; g.stroke();
+  g.setLineDash([w * 0.9, w * 1.1]); g.strokeStyle = RED; g.stroke(); g.setLineDash([]);
+  g.restore();
+}
+function ornament(g, x, y, r, col) {
+  line(g, [x, y - r * 2, x, y - r], '#c8ced6', Math.max(0.9, r * 0.2));
+  rrect(g, x - r * 0.4, y - r * 1.35, r * 0.8, r * 0.55, 1, GOLDX, 0.9);
+  ell(g, x, y, r, r, col, 1.2); ell(g, x - r * 0.34, y - r * 0.34, r * 0.3, r * 0.24, '#ffffff', 0, -0.6);
+}
+function wreath(g, x, y, r) {
+  var i;
+  ell(g, x, y, r * 1.18, r * 1.18, 'rgba(0,0,0,0)', 0);
+  for (i = 0; i < 10; i++) { var a = i * TAU / 10; ell(g, x + Math.cos(a) * r, y + Math.sin(a) * r, r * 0.46, r * 0.4, i % 2 ? PINE : '#3f7a48', 1, a); }
+  for (i = 0; i < 5; i++) { var b = i * TAU / 5 + 0.5; ell(g, x + Math.cos(b) * r, y + Math.sin(b) * r, r * 0.15, r * 0.15, '#e0353c', 0.6); }
+  poly(g, [x, y + r * 0.85, x - r * 0.75, y + r * 0.6, x - r * 0.6, y + r * 1.25], RED, 0.9);
+  poly(g, [x, y + r * 0.85, x + r * 0.75, y + r * 0.6, x + r * 0.6, y + r * 1.25], RED, 0.9);
+  ell(g, x, y + r * 0.88, r * 0.2, r * 0.2, RED_D, 0.8);
+}
+
+/* shoulder height and half width, and head radius, per type */
+var DRESS = {
+  walker: { sy: -59, w: 15, r: 15.5, hat: ['santa', 'antlers', 'santa'] },
+  runner: { sy: -61, w: 13, r: 14, hat: ['elf', 'antlers', 'santa'] },
+  brute: { sy: -77, w: 28, r: 12.5, hat: ['santa'] },
+  spitter: { sy: -58, w: 13, r: 14, hat: ['elf'] },
+  bloater: { sy: -73, w: 22, r: 12, hat: ['santa'] },
+  armored: { sy: -65, w: 16, r: 15.5, hat: ['santa', 'santa', 'antlers'], brim: -14 },
+  foreman: { sy: -79, w: 25, r: 13, hat: [''] },
+  tollkeeper: { sy: -86, w: 27, r: 13.5, hat: [''] },
+  crawler: { sy: -60, w: 22, r: 21, hat: ['elf', 'santa', 'elf'] },
+  hound: { sy: -78, w: 16, r: 19, hat: ['antlers'] },
+  screamer: { sy: -67, w: 10, r: 13.5, hat: ['elf'] },
+  juggernaut: { sy: -84, w: 32, r: 15, hat: ['santa'], brim: -17 },
+  juggernaut_bare: { sy: -77, w: 22, r: 13, hat: ['santa'] },
+  ironclad: { sy: -82, w: 28, r: 14, hat: ['antlers'], brim: -18 },
+  ironclad_bare: { sy: -80, w: 27, r: 13, hat: ['antlers'] }
+};
+function wrap(p, before, after) {
+  var d = p.d;
+  p.d = function (g) { if (before) before(g); d(g); if (after) after(g); };
+}
+function dress(type, v, parts, P) {
+  var D = DRESS[type], by = {}, i;
+  if (!D) return parts;
+  for (i = 0; i < parts.length; i++) { by[parts[i].id] = parts[i]; parts[i].lights = []; }
+  var wide = WIDE[type] || 1;
+  var bob = P.bob + P.crouch;
+  if (type === 'crawler') bob = P.atk ? -P.wind * 14 + P.hit * 8 : -Math.abs(P.c) * 4;
+  if (type === 'hound') bob = P.atk ? -P.wind * 10 + P.hit * 4 : -Math.max(0, Math.sin(P.p * TAU)) * 13 + 2;
+  var sy = D.sy + bob, w = D.w, T = by.torso, H = by.head, sx = T ? T.x : 0;
+  var hat = D.hat[v % D.hat.length];
+  if (H && hat) {
+    var r = D.r, brim = D.brim || -r * 0.74, torn = (v % 2 === 0), side = v === 1 || type === 'brute' ? -1 : 1;
+    var local = function (fn) {
+      return function (g) {
+        g.save(); g.translate(H.x, H.y); g.rotate(H.rot || 0); fn(g); g.restore();
+      };
+    };
+    if (type === 'hound') wrap(H, local(function (g) { antlers(g, 17, -18, v === 2); }), v === 0 ? local(function (g) { glow(g, -17, 3, 13, '#ff2a2a', 0.95); ell(g, -17, 3, 6, 5, '#ff4a40', 1); }) : null);
+    else if (hat === 'antlers') wrap(H, local(function (g) { antlers(g, r, brim, type === 'ironclad_bare' || type === 'walker'); }), null);
+    else if (hat === 'elf') wrap(H, null, local(function (g) { elfHat(g, r, brim); }));
+    else wrap(H, null, local(function (g) { santaHat(g, r, brim, side, torn || type === 'juggernaut_bare'); }));
+  }
+  if (type === 'hound') {
+    if (T) wrap(T, null, function (g) {
+      snowLump(g, 10, sy - 4, 11, 4); snowLump(g, 30, sy - 2, 8, 3.5);
+      if (v === 1) stringLights(g, [-6, sy + 10, 14, sy + 22, 36, sy + 6], T.lights, 3, wide);
+    });
+    return parts;
+  }
+  if (T) wrap(T, null, function (g) {
+    var big = w > 20 ? 1.35 : 1;
+    snowLump(g, sx - w * 0.82, sy, 7.5 * big, 4.2 * big); snowLump(g, sx + w * 0.82, sy + 1, 6.5 * big, 3.8 * big);
+    var wire = [sx - w, sy + 5, sx + w * 0.2, sy + 17, sx + w * 0.95, sy + 9];
+    if ((type === 'walker' && v === 1) || type === 'armored' || type === 'runner' && v === 1) stringLights(g, wire.concat([sx - w * 0.5, sy + 28]), T.lights, 3, wide);
+    else if (type === 'brute' || type === 'ironclad_bare' || type === 'juggernaut_bare') stringLights(g, [sx - w, sy + 8, sx - w * 0.1, sy + 24, sx + w, sy + 10, sx + w * 0.3, sy + 36, sx - w * 0.75, sy + 34], T.lights, 3, wide);
+    else if (type === 'foreman') stringLights(g, [sx - w * 1.1, sy + 2, sx - w * 0.2, sy + 27, sx + w * 1.1, sy + 6], T.lights, 4, wide);
+    if (type === 'walker' && v === 0) candyCane(g, sx + 6, sy + 16, 17, 0.55, 3.6);
+    if (type === 'walker' && v === 2) { ornament(g, sx - 6, sy + 17, 4.6, '#d0303a'); ornament(g, sx + 8, sy + 22, 3.6, GOLDX); }
+    if (type === 'spitter') { ornament(g, sx - 11, sy + 17, 4.4, '#3a7ad0'); ornament(g, sx + 12, sy + 20, 4, '#d0303a'); }
+    if (type === 'screamer') { ell(g, sx, sy + 3, 4, 3.8, GOLDX, 1.1); line(g, [sx - 3, sy + 3.5, sx + 3, sy + 3.5], '#7a5208', 1.3); }
+    if (type === 'runner' && v === 0) candyCane(g, sx - 8, sy + 8, 13, -0.6, 3);
+    if (type === 'brute') candyCane(g, sx + w * 0.85, sy + 6, 24, 0.6, 5);
+  });
+  if (type === 'crawler' && by.guts) wrap(by.guts, null, null);
+  if (type === 'crawler' && T) wrap(T, null, function (g) { candyCane(g, sx + 18, sy + 2, 20, 0.5, 4.4); if (v === 1) stringLights(g, [sx - 30, sy + 14, sx, sy + 2, sx + 30, sy + 12], T.lights, 3, wide); });
+  if (type === 'bloater' && by.belly) wrap(by.belly, null, function (g) {
+    var y = -47 + P.bob * 1.6 + P.crouch;
+    stringLights(g, [sx - 34, y - 8, sx - 10, y + 12, sx + 14, y - 2, sx + 36, y + 6], by.belly.lights, 3, wide);
+    ornament(g, sx - 22, y + 20, 5.5, '#3a7ad0'); ornament(g, sx + 24, y + 22, 5, GOLDX);
+  });
+  if (type === 'juggernaut') {
+    var L = by.collar || T;
+    wrap(L, null, function (g) {
+      wreath(g, sx, sy + 26, 8.5);
+      stringLights(g, [sx - 24, sy + 3, sx - 8, sy + 17, sx + 9, sy + 16, sx + 24, sy + 3], L.lights, 3, wide);
+    });
+  }
+  if (/juggernaut|ironclad|brute|tollkeeper|foreman/.test(type)) {
+    ['armL', 'armR'].forEach(function (id) {
+      var A = by[id], s = id === 'armL' ? -1 : 1;
+      if (A && !(type === 'ironclad' && s < 0)) wrap(A, null, function (g) { snowLump(g, sx + s * (w + 3), sy - (type === 'juggernaut' ? 1 : 0), 10, 5); });
+    });
+  }
+  if (type === 'ironclad' && by.shield) {
+    var S_ = by.shield;
+    wrap(S_, null, function (g) { wreath(g, S_.x, S_.y + 2, 11); snowLump(g, S_.x + 4, S_.y - 29, 17, 5); stringLights(g, [S_.x - 20, S_.y - 20, S_.x, S_.y - 12, S_.x + 20, S_.y - 22], S_.lights, 3, wide); });
+  }
+  return parts;
+}
+/* Krampus horns and tongue for the foreman */
+function krampusHead(g) {
+  var s;
+  for (s = -1; s <= 1; s += 2) {
+    var horn = [s * 6, -9, s * 16, -24, s * 29, -26, s * 34, -15, s * 28, -10, s * 27, -17, s * 20, -16, s * 13, -5];
+    blob(g, horn, '#b9a58a', 1.8);
+    line(g, [s * 12, -16, s * 16, -12], '#6e5a44', 1.6); line(g, [s * 18, -22, s * 21, -17], '#6e5a44', 1.6); line(g, [s * 27, -23, s * 27, -18], '#6e5a44', 1.6);
+    poly(g, [s * 11, -2, s * 23, -6, s * 14, 7], '#5a4240', 1.4);
+  }
+  blob(g, [-12, -7, -7, -16, 0, -12, 7, -16, 12, -7, 0, -10], '#2a1c1a', 1.4);
+  blob(g, [-4, 10, 4, 10, 5, 19, 8, 27, 2, 30, -1, 22], '#d0303a', 1.4); line(g, [0, 13, 2, 26], '#7e1620', 1.2);
+  blob(g, [-12, 7, -8, 17, -3, 12, -6, 9], '#2a1c1a', 1.1); blob(g, [12, 7, 8, 17, 4, 12, 6, 9], '#2a1c1a', 1.1);
+}
+/* a great barbed candy cane in place of the girder */
+function bigCane(g, x1, y1, x2, y2) {
+  var a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1), i;
+  g.save(); g.translate(x1, y1); g.rotate(a);
+  var path = function () { g.beginPath(); g.moveTo(0, 0); g.lineTo(L - 6, 0); g.arc(L - 6, 13, 13, -Math.PI / 2, Math.PI * 0.75); };
+  g.lineCap = 'round';
+  path(); g.strokeStyle = INK; g.lineWidth = 17; g.stroke();
+  path(); g.strokeStyle = '#eee6da'; g.lineWidth = 13; g.stroke();
+  path(); g.setLineDash([8, 10]); g.strokeStyle = RED; g.stroke(); g.setLineDash([]);
+  line(g, [3, -3.5, L - 8, -3.5], 'rgba(255,255,255,0.5)', 2.4);
+  for (i = 26; i < L - 8; i += 16) poly(g, [i - 3, -6, i + 1, -16, i + 5, -6], '#c5ced8', 1.2);
+  g.restore();
+}
+
 /* ---------------- zombie cache & drawing */
 var zCache = {};
 function zK(type) { // canvas px per design unit
@@ -1154,14 +1388,16 @@ function zK(type) { // canvas px per design unit
 }
 function zOpts(type, emit) {
   var h = ZOMBIES[type].h, u = h / 100;
+  if (XM) return { outline: (h > 120 ? 1.9 : 1.25) / u, rimWidth: (h > 120 ? 2.3 : 1.55) / u, emit: emit, rim: [['#cfeeff', 1, 1, 0.9], ['#ff8a6a', -1, -0.6, 0.45]] };
   return { outline: (h > 120 ? 1.9 : 1.25) / u, rimWidth: (h > 120 ? 2.1 : 1.35) / u, emit: emit };
 }
 function zSprite(type, v, anim, i) {
   var key = type + v + anim + i, s = zCache[key];
   if (s) return s;
   var P = pose(anim, i / FRAMES[anim], GAIT[type]);
-  var parts = BUILD[type](v, P);
-  s = sprite(BOX[type], zK(type), function (g) {
+  var parts = BUILD[type](v, P), box = BOX[type];
+  if (XM) { parts = dress(type, v, parts, P); box = [box[0] - 6, box[1] - 18, box[2] + 6, box[3]]; }
+  s = sprite(box, zK(type), function (g) {
     // emissive bits are interleaved so nearer parts still cover them
     g.scale(WIDE[type] || 1, 1);
     for (var j = 0; j < parts.length; j++) { parts[j].d(g); if (parts[j].e && parts[j].id !== 'rings') parts[j].e(g); }
@@ -1172,6 +1408,7 @@ function zSprite(type, v, anim, i) {
       if (p.id === 'head' || p.id === 'lantern' || p.id === 'belly' || p.id === 'throat' || p.id === 'rings') p.e && p.e(g);
     }
   }));
+  if (XM) s.lights = parts.reduce(function (a, p) { return p.lights ? a.concat(p.lights) : a; }, []);
   zCache[key] = s;
   return s;
 }
@@ -1199,13 +1436,15 @@ var dCache = {};
 function dParts(type, v) {
   var key = type + v;
   if (dCache[key]) return dCache[key];
-  var parts = BUILD[type](v, pose('walk', 0.08, GAIT[type])), box = BOX[type], k = zK(type);
+  var P = pose('walk', 0.08, GAIT[type]), parts = BUILD[type](v, P), box = BOX[type], k = zK(type);
+  if (XM) { parts = dress(type, v, parts, P); box = [box[0] - 6, box[1] - 18, box[2] + 6, box[3]]; }
   var list = parts.map(function (p) {
     var o = zOpts(type, p.e); o.floor = false;
     var wd = WIDE[type] || 1;
     if (p.e) o.emit = function (g) { g.scale(wd, 1); p.e(g); };
     var s = sprite(box, k, function (g) { g.scale(wd, 1); p.d(g); }, o);
-    return { id: p.id, x: p.x * wd, y: p.y, s: trim(s) };
+    var sp = trim(s);
+    return { id: p.id, x: p.x * wd, y: p.y, s: sp, lights: p.lights };
   });
   return (dCache[key] = list);
 }
@@ -1260,6 +1499,7 @@ function drawDie(g, type, v, t, x, y, u, flash) {
     var sq = (p.id === 'torso' || p.id === 'tail') ? 1 - e * 0.35 : 1;
     g.scale(1, sq); g.translate(-p.x, -p.y);
     blit(g, (flash || t < 0.08) ? whiten(p.s) : p.s, 0, 0, 1);
+    if (XM && p.lights) drawLights(g, p.lights, 0, 0, 1);
     g.restore();
   }
   // gore spray
@@ -1298,6 +1538,7 @@ Art.zombie = function (ctx, type, variant, anim, phase, x, y, scale, flash) {
     var s = zSprite(type, v, anim, i);
     if (flash) s = whiten(s);
     blit(ctx, s, x, y, u);
+    if (XM) drawLights(ctx, zCache[type + v + anim + i].lights, x, y, u);
   }
   ctx.restore();
 };
@@ -1598,8 +1839,19 @@ function upperSprite(L, key, hero, id, spin) {
     if (id === 'rocket') { // spare rockets on the pack
       var i; for (i = -1; i <= 0; i++) { rrect(g, -13 + i * 4.4, -46, 3.8, 14, 1.6, '#5f7044', 0.9); ell(g, -11.1 + i * 4.4, -46.5, 1.9, 2.6, '#d23b2a', 0.8); }
     }
-    g.save(); g.translate(0, -55); g.scale(1.07, 1.07); g.translate(0, 55); sHead(g, L, hero); g.restore();
+    g.save(); g.translate(0, -55); g.scale(1.07, 1.07); g.translate(0, 55); sHead(g, L, hero);
+    if (XM) { // knitted scarf and santa hat
+      var sc = hero ? '#2f9a55' : '#b8323a';
+      blob(g, [-9, -51.5, -15, -46, -16.5, -37, -11, -38.5, -8, -45, -3, -50], sc, 1);
+      line(g, [-14.5, -41, -11, -42], SNOW, 1.4);
+      blob(g, [-10.5, -53, 0, -50, 10.5, -53, 10, -48.5, 0, -46, -10, -48.5], sc, 1.1);
+      line(g, [-6, -50, -5, -47.5], SNOW, 1.3); line(g, [3, -49, 4, -46.8], SNOW, 1.3);
+      santaHat(g, 10.6, L.head === 'hood' ? -66 : -64.5, -1, false, hero ? RED : '#9c2a34');
+      if (hero) line(g, [-10, -63.5, 0, -62.5, 10, -63.5], GOLDX, 1.6);
+    }
+    g.restore();
     sShoulder(g, -11.5, -48, L, hero, -1);
+    if (XM) snowLump(g, -12.5, -52, 5, 2.6);
     g.save(); g.translate(H.x, H.y); g.rotate(H.a); g.scale(H.s, H.s);
     g.drawImage(gun.c, -gun.ox / gun.k, -gun.oy / gun.k, gun.c.width / gun.k, gun.c.height / gun.k);
     g.restore();
@@ -1795,7 +2047,7 @@ var PORTRAIT = {
     line(g, [27, 33, 40, 19, 50, 15], 'rgba(255,255,255,0.28)', 3);
   },
   tollkeeper: function (g, blink, t) {
-    shoulders(g, '#2e3a55', '#3d4b6c');
+    shoulders(g, XM ? '#9c222e' : '#2e3a55', XM ? '#e8e4d8' : '#3d4b6c');
     ell(g, 16, 87, 13, 7, '#d8a93e', 2, -0.35); ell(g, 84, 87, 13, 7, '#d8a93e', 2, 0.35);
     seg(g, 50, 60, 50, 78, 10, 12, '#63776c', 2, false);
     blob(g, [28, 34, 40, 26, 60, 26, 72, 34, 70, 58, 62, 74, 50, 80, 38, 74, 30, 58], '#8ba193', 2.4);
@@ -1812,6 +2064,12 @@ var PORTRAIT = {
     var i; for (i = 40; i < 60; i += 4.6) poly(g, [i, 63, i + 3.6, 62.6, i + 1.8, 68], '#d9d3ac', 0.7);
     poly(g, [42, 72, 45, 67, 48, 73], '#c8c29c', 0.7); poly(g, [53, 73, 56, 68, 58, 72], '#c8c29c', 0.7);
     blob(g, [30, 60, 34, 70, 36, 84, 42, 76, 46, 94, 51, 79, 57, 90, 60, 76, 67, 82, 66, 68, 70, 58, 62, 76, 50, 79, 40, 75], '#c9cfc6', 1.8);
+    if (XM) {
+      poly(g, [24, 26, 7, 6, 17, 8, 34, 19], '#8b929e', 2); poly(g, [76, 26, 92, 2, 85, 24], '#8b929e', 2);
+      g.save(); g.translate(50, 0); santaHat(g, 29, 34, 1, true); g.restore();
+      glow(g, 4, 76, 30, '#ffc23a', 0.45 + Math.sin(t * 7) * 0.06);
+      return;
+    }
     poly(g, [24, 26, 7, 6, 17, 8, 34, 19], '#8b929e', 2); poly(g, [76, 26, 92, 2, 85, 24], '#8b929e', 2);
     blob(g, [14, 30, 22, 13, 50, 5, 78, 13, 86, 30, 50, 24], '#2e3a55', 2.6);
     rrect(g, 24, 24, 52, 12, 3, '#1d2438', 2);
@@ -1821,6 +2079,14 @@ var PORTRAIT = {
     glow(g, 4, 76, 30, '#ffc23a', 0.45 + Math.sin(t * 7) * 0.06);
   }
 };
+var P_HAT = { mara: [27, 26, -1], boone: [27, 24, 1], ilyas: [28, 17, -1], hero0: [29, 21, 1], hero1: [27, 22, -1], hero2: [28, 24, 1] };
+function portraitHat(g, who) {
+  var h = P_HAT[who];
+  if (h) { // drawn a little small and high so faces stay clear
+    g.save(); g.translate(50, 0); santaHat(g, h[0] * 0.8, h[1] + 3, h[2], false); g.restore();
+  }
+  var i; for (i = 0; i < 9; i++) ell(g, (i * 37 + 11) % 100, (i * 53 + 7) % 96, 0.9 + i % 3 * 0.5, 0.9 + i % 3 * 0.5, 'rgba(235,245,255,0.8)', 0);
+}
 Art.portrait = function (ctx, who, x, y, size, time) {
   if (!PORTRAIT[who]) who = 'hero0';
   var t = time || 0, k = size / 100;
@@ -1837,6 +2103,7 @@ Art.portrait = function (ctx, who, x, y, size, time) {
   var bob = Math.sin(t * 2 + off) * 0.8;
   ctx.translate(0, bob);
   PORTRAIT[who](ctx, blink, t);
+  if (XM) portraitHat(ctx, who);
   ctx.translate(0, -bob);
   // warm side light
   var lg = ctx.createLinearGradient(0, 0, 100, 0);
@@ -1901,8 +2168,21 @@ function barricadeDraw(g, W, hp) { // base at y=0, x from -W/2..W/2
       sandbag(g, x, yv, bw, bh, tone < 0.33 ? '#a98f5e' : tone < 0.66 ? '#96804f' : '#b59c6c', tl, torn);
     }
   }
+  if (XM) barricadeSnow(g, W, hp, null);
   // rubble
   for (i = 0; i < dmg * W / 14; i++) { x = -half + R() * W; var sz = 2 + R() * 3; poly(g, [x - sz, 0, x - sz * 0.3, -sz, x + sz, -sz * 0.3, x + sz * 0.6, 1], R() < 0.5 ? '#6e747c' : '#4a3a2c', 0.9); }
+}
+function barricadeSnow(g, W, hp, out) {
+  var half = W / 2, R = rng(W * 7 + 3), dmg = 1 - hp, x, i;
+  for (x = -half + 8; x < half - 6; x += 17) if (R() > dmg * 0.75) snowLump(g, x + R() * 6, -39 + R() * 4 + dmg * 7, 7 + R() * 5, 3 + R() * 2);
+  for (x = -half + 14; x < half - 10; x += 27) if (R() > dmg * 0.5) snowLump(g, x, -12 - (R() < 0.5 ? 9 : 0), 9 + R() * 4, 2.6);
+  var wire = [];
+  for (x = -half + 4; x <= half - 3; x += (W - 8) / Math.max(2, Math.round(W / 62))) wire.push(x, -34 + R() * 2 + dmg * R() * 14);
+  var pts = [wire[0], wire[1]];
+  for (i = 2; i < wire.length; i += 2) pts.push((wire[i] + wire[i - 2]) / 2, (wire[i + 1] + wire[i - 1]) / 2 + 9, wire[i], wire[i + 1]);
+  stringLights(g, pts, out, 2);
+  var n = W > 200 ? 3 : 2;
+  for (i = 0; i < n; i++) if (hp > 0.15 + ((i * 7) % n) * 0.22) wreath(g, -half + W * (i + 0.5) / n, -24 + dmg * 6, 9);
 }
 var barCache = {}, barKeys = [];
 Art.barricade = function (ctx, cx, y, width, hpFrac, time) {
@@ -1912,11 +2192,15 @@ Art.barricade = function (ctx, cx, y, width, hpFrac, time) {
   if (!s) {
     s = barCache[key] = sprite([-W / 2 - 14, -60, W / 2 + 14, 10], 2, function (g) { barricadeDraw(g, W, lvl / 10); },
       { outline: 1.2, rimWidth: 1.3, floor: false, rim: [['#8ff2e2', 0.4, 1, 0.55], ['#ffb04e', -0.3, -1, 0.5]] });
+    if (XM) { // remember where the bulbs are so they can blink
+      var probe = canvas(1, 1).getContext('2d'); s.lights = []; barricadeSnow(probe, W, lvl / 10, s.lights);
+    }
     barKeys.push(key); if (barKeys.length > 14) delete barCache[barKeys.shift()];
   }
   ctx.save();
   shadow(ctx, cx, y + 1, W / 2 + 18, 11);
   blit(ctx, s, cx, y, 1);
+  if (XM) drawLights(ctx, s.lights, cx, y, 1, 7);
   // smoke and embers once badly hurt
   if (hp < 0.5) {
     var R = rng(91), n = hp < 0.25 ? 3 : 2;
@@ -1940,8 +2224,20 @@ Art.barricade = function (ctx, cx, y, width, hpFrac, time) {
 };
 
 var crateCache = {};
+function presentBox(g, kind, C) {
+  var paper = { weapon: '#2f7a46', squad: '#2c67ac', repair: '#b23038' }[kind];
+  var ribbon = { weapon: '#d9333c', squad: '#e9f2fc', repair: '#f0bc3c' }[kind];
+  rrect(g, -26, -31, 52, 31, 2, paper, 1.5);
+  var i; for (i = 0; i < 10; i++) ell(g, -22 + (i % 5) * 11 + (i > 4 ? 3 : 0), i > 4 ? -7 : -24, 1.5, 1.5, 'rgba(255,255,255,0.55)', 0);
+  rrect(g, -21, -31, 7, 31, 1, ribbon, 1); rrect(g, 14, -31, 7, 31, 1, ribbon, 1);
+  rrect(g, -28, -38, 56, 9, 2, shade(paper, 0.16), 1.5); rrect(g, -21, -38, 7, 9, 1, ribbon, 1); rrect(g, 14, -38, 7, 9, 1, ribbon, 1);
+  blob(g, [-2, -38, -14, -47, -17, -41, -9, -37], ribbon, 1.2); blob(g, [2, -38, 14, -47, 17, -41, 9, -37], ribbon, 1.2);
+  ell(g, 0, -39, 3.6, 3.2, shade(ribbon, -0.15), 1.1);
+  snowLump(g, -23, -39, 6, 2.6); snowLump(g, 23, -39, 5, 2.4);
+}
 function crateDraw(g, kind) {
   var C = { weapon: ['#4f6b3c', '#6b8a50', '#ffb52e'], squad: ['#2f5f88', '#437fae', '#7fe8ff'], repair: ['#8a5a30', '#ac7640', '#7dff8a'] }[kind];
+  if (XM) presentBox(g, kind, C); else {
   poly(g, [-28, -32, -21, -42, 21, -42, 28, -32], shade(C[1], 0.12), 1.5);
   line(g, [-16, -37, 16, -37], shade(C[0], -0.3), 2);
   rrect(g, -28, -33, 56, 33, 3, C[0], 1.5);
@@ -1950,6 +2246,7 @@ function crateDraw(g, kind) {
     rrect(g, s * 25 - 4, -34, 8, 34, 2, '#4a505c', 1.2);
     ell(g, s * 25, -30, 1.4, 1.4, '#c8d0da', 0.5); ell(g, s * 25, -4, 1.4, 1.4, '#c8d0da', 0.5);
     line(g, [s * 16, -23, s * 18, -9], shade(C[0], -0.3), 1.6);
+  }
   }
   ell(g, 0, -17.5, 14, 14, '#141a24', 1.4); g.beginPath(); g.arc(0, -17.5, 11.8, 0, TAU); g.lineWidth = 1.6; g.strokeStyle = C[2]; g.stroke();
   var c = C[2];
@@ -1983,9 +2280,21 @@ Art.crate = function (ctx, x, y, scale, kind) {
 };
 
 var barrelSprite = null;
+function ornamentBomb(g) { // 44px explosive bauble wearing a warning sign
+  var gr = g.createRadialGradient(-7, -26, 2, 0, -19, 22);
+  gr.addColorStop(0, '#ff8a70'); gr.addColorStop(0.45, '#d8282e'); gr.addColorStop(1, '#6e0f18');
+  ell(g, 0, -19, 19, 19, gr, 1.6);
+  g.beginPath(); g.moveTo(-18.5, -23); g.quadraticCurveTo(0, -17, 18.5, -23); g.lineWidth = 3.4; g.strokeStyle = '#f0bc3c'; g.stroke();
+  rrect(g, -7, -43, 14, 8, 2, '#f0bc3c', 1.4); line(g, [-3, -42, -3, -36], '#8a6410', 1.4); line(g, [3, -42, 3, -36], '#8a6410', 1.4);
+  g.beginPath(); g.moveTo(1, -43); g.quadraticCurveTo(3, -51, 10, -48); g.lineWidth = 3.6; g.strokeStyle = INK; g.stroke(); g.lineWidth = 1.6; g.strokeStyle = '#d8c090'; g.stroke();
+  poly(g, [0, -17, 10, -2, -10, -2], '#ffd23a', 1.3);
+  blob(g, [0, -13, 3.4, -7, 2.4, -4, -2.4, -4, -3.4, -7, -1, -8], '#c22a18', 0);
+  ell(g, -8, -29, 5, 3.4, 'rgba(255,255,255,0.75)', 0, -0.6);
+  snowLump(g, -11, -35, 6, 3);
+}
 Art.barrel = function (ctx, x, y, scale) {
   if (scale === undefined) scale = 1;
-  if (!barrelSprite) barrelSprite = sprite([-20, -52, 20, 6], 2.5, function (g) {
+  if (!barrelSprite) barrelSprite = XM ? sprite([-24, -56, 24, 8], 2.5, ornamentBomb, { outline: 1.4, rimWidth: 1.3, floor: false }) : sprite([-20, -52, 20, 6], 2.5, function (g) {
     g.beginPath(); g.moveTo(-14, -39); g.quadraticCurveTo(-18, -21, -14, -3); g.quadraticCurveTo(0, 4, 14, -3); g.quadraticCurveTo(18, -21, 14, -39); g.closePath();
     var gr = g.createLinearGradient(-17, 0, 17, 0);
     gr.addColorStop(0, '#a8231c'); gr.addColorStop(0.3, '#ef4a34'); gr.addColorStop(1, '#7a1614');
@@ -1999,7 +2308,21 @@ Art.barrel = function (ctx, x, y, scale) {
   ctx.save();
   shadow(ctx, x, y, 23 * scale, 8 * scale);
   blit(ctx, barrelSprite, x, y, scale);
+  if (XM) { // sputtering fuse
+    var t = (window.performance ? performance.now() : Date.now()) / 1000, f = 1 + Math.sin(t * 31 + x) * 0.3;
+    glow(ctx, x + 10 * scale, y - 48 * scale, 9 * f * scale, '#ffb030', 0.95);
+    ell(ctx, x + 10 * scale, y - 48 * scale, 1.8 * scale, 1.8 * scale, '#fff6c0', 0);
+  }
   ctx.restore();
+};
+
+/* ================================================================== THEME */
+Art.setTheme = function (name) {
+  var on = name === 'xmas';
+  if (on === XM) return;
+  XM = on;
+  // every theme-dependent sprite is rebuilt on demand
+  zCache = {}; dCache = {}; upperCache = {}; legCache = {}; barCache = {}; barKeys = []; crateCache = {}; barrelSprite = null;
 };
 
 /* ================================================================== INIT */

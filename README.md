@@ -23,4 +23,5 @@ python3 -m http.server
 
 - `index.html`: screens and styles
 - `game.js`: story, waves, combat, upgrades
+- `xmas.js`: Christmas Nightmare scenery and snow (switch themes on the title screen)
 - `art.js`: all sprites, portraits and weapon art, drawn in code (no image files)

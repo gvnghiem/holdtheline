@@ -59,6 +59,15 @@ const NIGHT = [
 ];
 const HERO_LINES = {boss:["Big one. Everybody focus.","Don't stop firing!"]};
 
+const XMAS_NIGHT = {
+  1:"Anchor, it's Mara. Christmas Eve, and they're still wearing the hats. Hold until sunrise.",
+  2:"Boone here. Santa's not coming. I am. Bring me scrap.",
+  5:"That's my old foreman... with horns. Somebody put him on the naughty list.",
+  7:"Half the ferry's loaded. The kids keep asking about sleigh bells. Don't let them hear the other ones.",
+  10:"He played Santa at the toll gate for thirty years. Nobody crosses without paying. Don't let him cross."
+};
+const nightLine = n => (xmas && XMAS_NIGHT[n]) || NIGHT[(n-1) % 10][2];
+
 /* ---------- canvas ---------- */
 const cv = $('c'), g = cv.getContext('2d'), stage = $('stage');
 let W = 420, H = 844, LINE = 600, HOR = 110, K = 1.7, sf = 1, bg;
@@ -75,6 +84,7 @@ function resize(){
   LINE = H - 250; HOR = H * .12;
   paintBg();
 }
+const geom = () => ({W, H, PX, PY, S});
 const S = z => 1 / (1 + K * Math.max(z, -.2));
 const PY = z => HOR + (LINE - HOR) * S(z);
 const PX = (x, z) => W / 2 + x * 195 * S(z);
@@ -106,6 +116,7 @@ function paintBg(){
       c.strokeStyle = '#2c343f'; c.lineWidth = 6*s; c.beginPath(); c.moveTo(x, PY(z)); c.lineTo(x, y); c.stroke();
       const l = c.createRadialGradient(x, y, 1, x, y, 70*s); l.addColorStop(0,'rgba(255,205,120,.8)'); l.addColorStop(1,'rgba(255,180,80,0)'); c.fillStyle = l; c.fillRect(x-70*s, y-70*s, 140*s, 140*s); }
   }
+  if (xmas) Xmas.backdrop(c, geom());
 }
 
 /* ---------- sound ---------- */
@@ -120,7 +131,7 @@ function tone(f, d, type = 'square', v = .05, to){
 function audio(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch(e){} }
 
 /* ---------- state ---------- */
-let run = null, mode = 'title', W_ = null, time = 0, look = 0, best = 0;
+let xmas = false, run = null, mode = 'title', W_ = null, time = 0, look = 0, best = 0;
 const store = {get(k){ try { return JSON.parse(localStorage.getItem('htl.'+k)); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem('htl.'+k, JSON.stringify(v)); } catch(e){} }};
 look = store.get('look') || 0; best = store.get('best') || 0;
 
@@ -166,8 +177,8 @@ function startWave(){
   W_ = {t:0, queue:list, items, surges, regen:0, frac:0, zs:[], bullets:[], fx:[], gibs:[], decals:[], objs:[], spits:[], nades:[], x:0, tx:0, recoil:0, move:0, cool:[], shake:0, air:run.air, done:0, over:false};
   warm(list);
   mode = 'play'; run.nades = Math.max(run.nades, 2); $('warn').style.display = 'none'; show('hud'); syncGuns(); hud();
-  const [hr, who, line] = NIGHT[(n-1) % 10];
-  radio(who, n <= 10 ? `${hr}. ${line}` : `Endless night, wave ${n}. The sun is up and they are still coming.`, 7);
+  const [hr, who] = NIGHT[(n-1) % 10];
+  radio(who, n <= 10 ? `${hr}. ${nightLine(n)}` : `Endless night, wave ${n}. The sun is up and they are still coming.`, 7);
   store.set('run', run);
 }
 
@@ -420,7 +431,8 @@ function label(x, y, t, s, col = '#fff'){ g.font = `${s}px "Black Ops One", Impa
 
 function draw(){
   g.drawImage(bg, 0, 0, W, H);
-  if (!W_ || mode === 'title') return drawAttract();
+  if (xmas) Xmas.ambient(g, geom(), time);
+  if (!W_ || mode === 'title'){ drawAttract(); if (xmas) Xmas.weather(g, geom(), time); return; }
   const w = W_;
   g.save();
   if (w.shake) g.translate(rnd(-1,1)*w.shake*.5, rnd(-1,1)*w.shake*.5);
@@ -473,6 +485,7 @@ function draw(){
     else { g.globalAlpha = clamp((1.3 - f.t)*2, 0, 1); label(clamp(x, 80, W-80), y - 70*k - f.t*36, f.s, 19, f.col); g.globalAlpha = 1; }
   }
   g.restore();
+  if (xmas) Xmas.weather(g, geom(), time);
 }
 let attract = [];
 function drawAttract(){
@@ -520,7 +533,7 @@ function waveClear(){
 }
 function openShop(){
   mode = 'shop'; if (run.wave === 11) $('sh').textContent = 'ENDLESS NIGHT';
-  const ss = $('ss'); ss.innerHTML = ''; const [hr, who, line] = NIGHT[(run.wave-1)%10];
+  const ss = $('ss'); ss.innerHTML = ''; const [hr, who] = NIGHT[(run.wave-1)%10], line = nightLine(run.wave);
   const say = document.createElement('div'); say.className = 'say';
   say.append(portraitCanvas(who, 64), Object.assign(document.createElement('div'), {innerHTML: run.wave <= 10 ? `<b>${NAMES[who]} · next: ${hr}</b>${line}` : `<b>${NAMES.mara}</b>No more clock. Just you and them.`})); ss.append(say);
   store.set('shop', {run, perks: offered.map(p => p[0]), chosen});
@@ -584,6 +597,11 @@ function title(){
   });
 }
 
+function setTheme(on){
+  xmas = on; store.set('xmas', on); Art.setTheme(on ? 'xmas' : 'night'); warmed.clear(); paintBg();
+  $('tXmas').classList.toggle('sel', on); $('tNight').classList.toggle('sel', !on);
+}
+
 /* field guide: live animation sheet */
 const GUIDE = [['walker','Walker','Slow and many.'],['runner','Runner','Fast. Shotgun them.'],['armored','Riot walker','Tough. Rifle rounds pierce.'],['spitter','Spitter','Stops short and spits.'],['bloater','Bloater','Explodes. Use it.'],['brute','Brute','Wrecks barricades.'],['crawler','Crawler','Low swarms.'],['hound','Hound','Fastest of all.'],['screamer','Screamer','Speeds up others.'],['juggernaut','Juggernaut','Bomb the armor off.'],['ironclad','Ironclad','Bomb it, then shoot.'],['foreman','The Foreman','Boss, wave 5.'],['tollkeeper','The Tollkeeper','Boss, wave 10.']];
 function drawGuide(){
@@ -619,6 +637,7 @@ $('bGo').onclick = () => { audio(); begin(); };
 $('bNext').onclick = begin;
 $('bBest').onclick = () => { mode = 'guide'; show('guide'); $('guide').scrollTop = 0; };
 $('bBack').onclick = title;
+$('tXmas').onclick = () => { setTheme(true); title(); }; $('tNight').onclick = () => { setTheme(false); title(); };
 $('bNade').onclick = throwNade; $('bAir').onclick = airstrike; $('bPause').onclick = pause;
 $('bRes').onclick = () => { mode = 'play'; show('hud'); };
 $('bMute').onclick = () => { muted = !muted; $('bMute').textContent = 'Sound: ' + (muted ? 'off' : 'on'); };
@@ -636,7 +655,7 @@ function frame(now){
   if (mode === 'guide') drawGuide(); else if (mode !== 'shop') draw();
   requestAnimationFrame(frame);
 }
-Art.init(); resize(); addEventListener('resize', resize); title(); requestAnimationFrame(frame);
+Art.init(); resize(); addEventListener('resize', resize); setTheme(store.get('xmas') ?? new Date().getMonth() === 11); title(); requestAnimationFrame(frame);
 
 window.__t = {get run(){return run}, get w(){return W_}, get mode(){return mode}, update, draw, begin, newRun, set run(v){run=v}, throwNade, airstrike,
   buy(){ const b = [...document.querySelectorAll('#perks button')][0]; b && b.click(); for (let n = 0; n < 30; n++){ const btns = [...document.querySelectorAll('#armory .arm')].map(d => ({t:d.textContent, b:d.querySelector('button')})).filter(o => !o.b.disabled); const want = btns.find(o => run.wall < run.wallMax*.6 && o.t.startsWith('Repair')) || btns.find(o => /Mk|Not owned/.test(o.t) && !/Sidearm/.test(o.t)) || btns.find(o => o.t.startsWith('Recruit')); if (!want) break; want.b.click(); } }};
